@@ -1,9 +1,9 @@
 // Offline-Cache: App-Dateien und Schrift werden gespeichert, danach läuft alles ohne Internet.
-const CACHE = 'reisetagebuch-v1';
+const CACHE = 'reisetagebuch-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
 });
 

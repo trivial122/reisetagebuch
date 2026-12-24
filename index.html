@@ -131,6 +131,7 @@ footer{color:var(--mute);font-size:13px;padding-block:36px}
 label.btn{display:inline-flex;align-items:center;cursor:pointer;border-radius:12px;min-height:44px;padding:0 18px;font-weight:600;background:var(--bg);border:1.5px solid var(--line)}
 label.btn input{display:none}
 @media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}#view{padding-top:0}.ov{padding:0;align-items:end}.sheet{max-height:94svh;border-radius:22px 22px 0 0}.day{grid-template-columns:44px minmax(0,1fr);gap:0 10px}.ents{margin-left:-12px;padding-left:10px}}
+.two.times{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -180,9 +181,10 @@ label.btn input{display:none}
 <div class="ov" id="entryOv" hidden>
 <form class="sheet f" id="ef" novalidate>
   <h2 id="eTitle">Neuer Eintrag</h2>
-  <div class="two">
-    <label><span>Tag *</span><input id="e_date" type="date" required></label>
-    <label><span>Uhrzeit</span><input id="e_time" type="time"></label>
+  <label><span>Tag *</span><input id="e_date" type="date" required></label>
+  <div class="two times">
+    <label><span>Uhrzeit von</span><input id="e_time" type="time"></label>
+    <label><span>bis</span><input id="e_time_to" type="time"></label>
   </div>
   <label><span>Was hast du gemacht? *</span><input id="e_what" required placeholder="z. B. Freiheitsstatue, Shopping, Abendessen"></label>
   <label><span>Wo?</span><input id="e_where" placeholder="z. B. Manhattan, Times Square"></label>
@@ -394,7 +396,8 @@ function openView(id){
 function closeView(){$('viewOv').hidden=true;viewId=null}
 function entHtml(en){
   const ms=modeIcons(en.transport);
-  return `<button class="ent" type="button" data-e="${esc(en.id)}">${en.time?`<div class="t">${esc(en.time)} Uhr</div>`:''}<h4>${esc(en.what)}</h4>
+  const tm=en.time&&en.timeTo?`${en.time} – ${en.timeTo} Uhr`:en.time?`${en.time} Uhr`:en.timeTo?`bis ${en.timeTo} Uhr`:'';
+  return `<button class="ent" type="button" data-e="${esc(en.id)}">${tm?`<div class="t">${esc(tm)}</div>`:''}<h4>${esc(en.what)}</h4>
    ${en.where?`<div class="meta ic">${PIN}${esc(en.where)}</div>`:''}
    ${(en.rating||ms.length||(en.people||[]).length)?`<div class="row">${en.rating?stars(en.rating):''}${ms.length?`<span class="ic">${ms.map(m=>`<span title="${m.n}">${m.i}</span>`).join('')}</span>`:''}${(en.people||[]).length?`<span class="ppl">mit ${esc(en.people.join(', '))}</span>`:''}</div>`:''}
    ${en.note?`<p class="nt">${esc(en.note)}</p>`:''}
@@ -416,7 +419,7 @@ $('view').addEventListener('click',async e=>{
 $('lbOv').onclick=()=>{$('lbOv').hidden=true};
 
 /* ---------- day entry form ---------- */
-function readEnt(){return{date:$('e_date').value,time:$('e_time').value,what:$('e_what').value.trim(),where:$('e_where').value.trim(),
+function readEnt(){return{date:$('e_date').value,time:$('e_time').value,timeTo:$('e_time_to').value,what:$('e_what').value.trim(),where:$('e_where').value.trim(),
   people:splitNames($('e_people').value),transport:eMode.get(),rating:eRate.get(),note:$('e_note').value.trim()}}
 function paintPick(){
   const t=curTrip(),cur=splitNames($('e_people').value);
@@ -429,7 +432,7 @@ function openEntry(id){
   const t=curTrip();if(!t)return;entEdit=id||null;
   const last=t.to||t.from,td=today();
   const en=ents.find(x=>x.id===id)||{date:td>=t.from&&td<=last?td:t.from,people:[...(t.people||[])]};
-  $('e_date').value=en.date||'';$('e_time').value=en.time||'';$('e_what').value=en.what||'';$('e_where').value=en.where||'';
+  $('e_date').value=en.date||'';$('e_time').value=en.time||'';$('e_time_to').value=en.timeTo||'';$('e_what').value=en.what||'';$('e_where').value=en.where||'';
   $('e_people').value=(en.people||[]).join(', ');$('e_note').value=en.note||'';eRate.set(en.rating);eMode.set(en.transport);
   ePics.load(en.photos);paintPick();
   $('eTitle').textContent=entEdit?'Eintrag bearbeiten':'Neuer Eintrag';$('eErr').textContent='';
@@ -542,7 +545,11 @@ addEventListener('keydown',e=>{
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
 $('install').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('install').hidden=true};
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  const hadSW=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW||reloaded)return;const busy=!$('formOv').hidden||!$('entryOv').hidden;if(busy)return;reloaded=true;location.reload()});
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 
 async function load(){
   try{trips=await all('trips');ents=await all('entries');render();space();if(viewId)openView(viewId)}
