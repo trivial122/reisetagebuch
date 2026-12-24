@@ -322,7 +322,7 @@ function renderStats(){
   const c=new Set(trips.map(t=>(t.country||'').trim().toLowerCase()).filter(Boolean)).size;
   const r=trips.filter(t=>t.rating);const avg=r.length?(r.reduce((a,t)=>a+t.rating,0)/r.length).toFixed(1).replace('.',','):'–';
   const d=trips.reduce((a,t)=>a+tripDays(t),0);
-  $('stats').innerHTML=[[trips.length,trips.length===1?'Reise':'Reisen'],[c,c===1?'Land':'Länder'],[d,'Reisetage'],[avg,'Ø Bewertung']].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+  $('stats').innerHTML=[[trips.length,trips.length===1?'Reise':'Reisen'],[c,c===1?'Land':'Länder'],[d,d===1?'Tag':'Tage'],[avg,'Ø Sterne']].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
 }
 function card(t){
   const ph=t.photos||[],ne=tripEnts(t.id).length;
